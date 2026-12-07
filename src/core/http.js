@@ -18,11 +18,11 @@ class HttpClient {
     );
   }
 
-  parseBody(text, url) {
+  parseBody(text) {
     try {
       return text ? JSON.parse(text) : null;
     } catch {
-      throw new Error(`JSON解析失败 ${url}: ${text.slice(0, 300)}`);
+      throw new Error("JSON解析失败");
     }
   }
 
@@ -48,13 +48,13 @@ class HttpClient {
         });
         const rawbody = response.body || "";
         if (response.statusCode < 200 || response.statusCode >= 300) {
-          throw new Error(`HTTP错误 ${response.statusCode} ${rawbody.slice(0, 300)}`);
+          throw new Error(`HTTP错误 ${response.statusCode}`);
         }
         return {
           statusCode: response.statusCode,
           headers: response.headers,
           rawbody,
-          result: options.parseJson === false ? rawbody : this.parseBody(rawbody, options.url),
+          result: options.parseJson === false ? rawbody : this.parseBody(rawbody),
         };
       } catch (error) {
         if (attempt >= retries || !this.isRetryable(error)) throw error;

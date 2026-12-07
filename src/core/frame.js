@@ -88,7 +88,7 @@ const $ = {
     script
       .run()
       .catch((error) => {
-        console.log(error);
+        this.log(`Error: ${tools.mask(error?.message || "运行失败")}`);
         process.exitCode = 1;
       })
       .finally(() => this.exitNow());

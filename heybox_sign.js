@@ -398,7 +398,12 @@ async function executeTask(task, client, fetchSnapshotFn, account) {
 }
 
 async function fetchSnapshot(client) {
-  return extractTaskList(await client.getJson(PATH_LIST));
+  const payload = await client.getJson(PATH_LIST);
+  if (payload?.status === "relogin") {
+    throw new Error("relogin：小黑盒会话已失效。请在官方客户端重新登录，再更新本地会话。");
+  }
+  if (!isOkPayload(payload)) throw new Error("无法读取签到任务列表。");
+  return extractTaskList(payload);
 }
 
 async function runAccount(account, runtime) {

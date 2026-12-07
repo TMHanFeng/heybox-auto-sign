@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { toText } = require("../core").tools;
+const { toText } = require("../core/tools");
 
 function pickCookie(cookie, key) {
   for (const raw of String(cookie || "").split(";")) {

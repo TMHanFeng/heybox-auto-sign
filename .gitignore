@@ -1,4 +1,5 @@
 cookie.txt
+cookie.txt.*.tmp
 sign_log.txt
 node_modules/
 xhh_data.tar

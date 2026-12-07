@@ -148,6 +148,24 @@ pkey=账号1;x_xhh_tokenid=账号1;&pkey=账号2;x_xhh_tokenid=账号2;
 
 ## 本地运行
 
+### 使用本地会话文件
+
+运行 `npm run session -- login` 可打开[小黑盒官网](https://www.xiaoheihe.cn/)。在官网点「登录」，由本人完成扫码或验证码登录。网页登录会在浏览器中建立网页会话，目前没有验证它可以为本项目提供 App 签到会话。[小程序 OpenAPI](https://docs.xiaoheihe.cn/hb_sdk/guide/auth-server) 提供面向小程序的用户身份授权，当前公开接口未提供签发或续期 App 签到 Cookie 的能力。
+
+项目已有的本地 `cookie.txt` 可继续使用。如果已有通过授权取得且与签到脚本兼容的本地会话文件，可运行以下命令。在更新前，脚本会检查所有账号的格式，然后原子替换被 Git 忽略的 `cookie.txt`。格式无效时会保留原文件。
+
+```bash
+npm run session -- import "/path/to/local-session.txt"
+npm run session -- status
+npm run heybox_local
+```
+
+`status` 只离线检查格式并报告账号数量。每次运行 `heybox_local` 都会重新加载本地会话文件，再将同一份会话交给签到和抽奖脚本。Windows 也可运行 `run_sign.bat`，输出保存在 `sign_log.txt`，需要 `node` 已加入 PATH。小黑盒返回 `relogin` 时，需要本人重新授权并更新本地会话文件。
+
+原有 ADB 和归档扫描脚本已移除。它们会读取 App 私有数据并在控制台显示会话值。
+
+### 使用环境变量
+
 每日任务：
 
 ```bash
@@ -266,7 +284,7 @@ heybox_ck
 
 ### 无法从 pkey 解析 heybox_id
 
-通常是 `pkey` 不完整、已过期或格式不正确。请重新抓取小黑盒 Cookie。
+请检查本地会话文件格式。会话是否过期由小黑盒服务端判断。
 
 ### hkey 接口失败
 
@@ -299,7 +317,7 @@ heybox_ck
 
 * 不要把真实 Cookie 写进 README、Issue、日志截图或公开仓库
 * 不要把 `heybox_ck` 提交到 Git
-* Cookie 失效后请重新抓取
+* 小黑盒返回 `relogin` 后，请在官方客户端重新登录
 * 多账号运行时请确认每个账号格式完整
 
 ## 项目结构

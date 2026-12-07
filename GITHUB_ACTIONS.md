@@ -10,7 +10,7 @@
 
 - 本地已有可运行的 `heybox-auto-sign/` 项目（本目录）。
 - 已有一个 GitHub 账号。
-- 本地 `cookie.txt` 里是正确的 App cookie（`pkey=...;x_xhh_tokenid=...;`，从手机抓的）。
+- 已有通过授权取得、与签到脚本兼容的 App 会话。请参阅 [README 的本地会话说明](README.md#使用本地会话文件)。
 
 ---
 
@@ -18,8 +18,8 @@
 
 ### 方案 A：Fork 原项目（推荐，最干净）
 
-1. 打开 https://github.com/yowiv08/heybox ，点右上角 **Fork** → 创建 `你的用户名/heybox`。
-2. Fork 已经包含原项目全部代码，我们只需把本目录新增的几个文件推上去。
+1. 打开 [HM2899/heybox-auto-sign](https://github.com/HM2899/heybox-auto-sign)，点右上角 **Fork**。
+2. 已有 fork 时直接使用自己的 fork，例如 `TMHanFeng/heybox-auto-sign`。
 
 ### 方案 B：新建空白仓库
 
@@ -36,35 +36,21 @@
 
 1. 进入你的仓库 → **Settings → Secrets and variables → Actions → New repository secret**。
 2. Name 填：`HEYBOX_CK`
-3. Secret 内容填：**`cookie.txt` 里的那一行**（形如 `pkey=xxxx;x_xhh_tokenid=yyyy;`）。
-   - 不要带换行，就是单行。
-   - 本地可在项目目录执行 `type cookie.txt`（Windows）/`cat cookie.txt`（mac/Linux）复制。
-4. 保存。
+3. 由仓库管理员在 GitHub 的 Secret 界面管理会话。避免在终端、日志、提交或 PR 中显示会话内容。
 
-> ⚠️ cookie 会过期。过期后脚本会报 `relogin` 并让工作流失败（红色 ✗），此时重新抓手机 cookie 并更新这个 Secret 即可。
+签到返回 `relogin` 表示会话已过期。由本人在官方客户端重新登录后，使用已获授权的兼容会话更新 Secret。本地会话命令只操作本机文件。
 
 ---
 
 ## 四、推送代码
 
-在项目目录执行（把 `你的用户名` 换成实际用户名，方案 B 用你新建的仓库地址）：
-
-```bash
-# 方案 A（fork）添加远程
-git remote add mine https://github.com/你的用户名/heybox.git
-
-# 方案 B（空白仓库）添加远程
-git remote add mine https://github.com/你的用户名/heybox-auto-sign.git
-
-# 暂存并推送我们自己新增的文件（cookie.txt / sign_log.txt 已被 .gitignore 排除，不会上传）
-git add .github/workflows/daily-sign.yml GITHUB_ACTIONS.md .gitignore dump_token.py run_sign.bat scan_token.py
-git commit -m "feat: add GitHub Actions auto-sign + token tools"
-git push mine main
-```
+在项目目录确认 `git remote -v` 的推送目标是自己的仓库。代码变更推送到自己的分支并提交 PR。
 
 ---
 
 ## 五、开启并验证
+
+以下步骤适用于决定启用定时签到的仓库。手动停用期间可通过 PR 的离线测试验证本地会话工具。
 
 1. 仓库 → **Settings → Actions → General → Workflow permissions** 确认允许运行（默认即可）。
 2. 仓库 → **Actions** 标签页，应能看到 `小黑盒每日签到` 工作流。
@@ -77,7 +63,7 @@ git push mine main
 
 ## 六、注意事项
 
-- **定时精度**：GitHub cron 可能延迟几分钟；若仓库 **60 天无任何提交/活动**，定时任务会被自动停用——届时手动 push 一次或重新 enable 即可。
+- **定时精度**：GitHub cron 可能延迟几分钟。公开仓库连续 60 天无活动时，GitHub 可能自动停用定时任务。
 - **私有仓库**：强烈建议 Private，避免 cookie 逻辑和账号暴露（即使 cookie 在 Secret 里，仓库公开也会增加风险）。
 - **免费额度**：公开仓库 Actions 免费；私有仓库有每月额度，单脚本每日跑一次完全够用。
 - **扩展**：想顺便自动领奖，可在工作流里再加一步 `node heybox_claim.js`（同样依赖 `HEYBOX_CK`）。
