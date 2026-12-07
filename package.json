@@ -4,6 +4,9 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
+    "session": "node scripts/session.js",
+    "heybox_local": "node scripts/run-local.js",
+    "test": "node --test",
     "heybox_sign": "node heybox_sign.js",
     "heybox_claim": "node heybox_claim.js",
     "heybox_rush": "node heybox_rush.js",
