@@ -34,7 +34,7 @@ class HeyboxAppClient extends HttpClient {
     };
   }
 
-  async requestHkey(path, timeSec = Math.floor(Date.now() / 1000)) {
+  async requestHkey(path, timeSec = Math.floor(Date.now() / 1000), options = {}) {
     const query = buildQueryString({
       mode: "request",
       path,
@@ -47,6 +47,7 @@ class HeyboxAppClient extends HttpClient {
     const response = await this.get({
       url: `${HKEY_API}?${query}`,
       headers: { "User-Agent": APP_UA, Accept: "application/json" },
+      followRedirect: options.followRedirect,
     });
     const data = response.result;
     const status = tools.toText(data?.status);
@@ -92,13 +93,14 @@ class HeyboxAppClient extends HttpClient {
 
   async getJson(path, extraQuery = {}, options = {}) {
     const timeSec = Math.floor(Date.now() / 1000);
-    const hk = await this.requestHkey(path, timeSec);
+    const hk = await this.requestHkey(path, timeSec, options);
     const query = buildQueryString(this.buildSignedQuery(path, hk, extraQuery));
     const response = await this.get({
       url: `${options.baseUrl || API_BASE}${path}?${query}`,
       headers: this.appHeaders(options.headers),
       timeoutMs: options.timeoutMs,
       retries: options.retries,
+      followRedirect: options.followRedirect,
     });
     return response.result;
   }

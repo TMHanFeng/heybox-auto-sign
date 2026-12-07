@@ -152,7 +152,15 @@ pkey=账号1;x_xhh_tokenid=账号1;&pkey=账号2;x_xhh_tokenid=账号2;
 
 运行 `npm run session -- login` 可打开[小黑盒官网](https://www.xiaoheihe.cn/)。在官网点「登录」，由本人完成扫码或验证码登录。网页登录会在浏览器中建立网页会话，目前没有验证它可以为本项目提供 App 签到会话。[小程序 OpenAPI](https://docs.xiaoheihe.cn/hb_sdk/guide/auth-server) 提供面向小程序的用户身份授权，当前公开接口未提供签发或续期 App 签到 Cookie 的能力。
 
-项目已有的本地 `cookie.txt` 可继续使用。如果已有通过授权取得且与签到脚本兼容的本地会话文件，可运行以下命令。在更新前，脚本会检查所有账号的格式，然后原子替换被 Git 忽略的 `cookie.txt`。格式无效时会保留原文件。
+项目已有的本地 `cookie.txt` 可继续使用。已有通过授权取得的本地会话文件时，可以先检查 App 签到接口能否读取任务列表。
+
+```bash
+npm run session -- verify "/path/to/local-session.txt"
+```
+
+`verify` 省略路径时使用 `cookie.txt`。它逐个检查账号，区分接口要求登录、会话过期和其他检查失败。任一账号检查失败时返回非零退出码。此命令只读任务列表，无需执行签到。它沿用现有签名服务，将账号 ID 和设备标识发送给签名服务，Cookie 只发送给小黑盒 API。检查通过仅表示当前可读取任务列表。
+
+确认后可导入会话。导入检查所有账号的格式，再原子替换被 Git 忽略的 `cookie.txt`。格式无效时保留原文件。
 
 ```bash
 npm run session -- import "/path/to/local-session.txt"
@@ -163,6 +171,8 @@ npm run heybox_local
 `status` 只离线检查格式并报告账号数量。每次运行 `heybox_local` 都会重新加载本地会话文件，再将同一份会话交给签到和抽奖脚本。Windows 也可运行 `run_sign.bat`，输出保存在 `sign_log.txt`，需要 `node` 已加入 PATH。小黑盒返回 `relogin` 时，需要本人重新授权并更新本地会话文件。
 
 原有 ADB 和归档扫描脚本已移除。它们会读取 App 私有数据并在控制台显示会话值。
+
+AstrBot 插件可保存扫码网页登录响应中的会话字段，App 签到兼容性仍需验证。Heybox Daily 通过短信登录建立独立会话，依赖设备校验和原生签名组件，过期后由本人重新登录。[AstrBot 扫码代码](https://github.com/xiaoruange39/astrbot_plugin_steaminfo_xiaoheihe/blob/6200647b3f0fd17968a1ffc2814dec8fe5a7ecca/xiaoheihe_login.py#L278-L321) [Heybox Daily 使用说明](https://github.com/Cansiny0320/heybox-daily/blob/5bca14119e2d06f014584d426d40024c8a257a33/README.md) [组件许可说明](https://github.com/Cansiny0320/heybox-daily/blob/5bca14119e2d06f014584d426d40024c8a257a33/NOTICE.md)
 
 ### 使用环境变量
 

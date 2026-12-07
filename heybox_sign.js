@@ -22,13 +22,13 @@ const {
   postGameReview,
   deletePost,
 } = require("./src/heybox");
+const { PATH_LIST, fetchSignTaskList } = require("./src/heybox/sign-tasks");
 
 exports.name = "小黑盒.每日任务";
 
 const WAITING_STATE = "waiting";
 const FINISH_STATE = "finish";
 
-const PATH_LIST = "/task/list_v2/";
 const PATH_SIGN = "/task/sign_v3/sign";
 const PATH_STATE = "/task/sign_v3/get_sign_state";
 const PATH_FEEDS = "/bbs/app/feeds";
@@ -59,14 +59,9 @@ function isOkPayload(payload) {
   return tools.toText(payload?.status) === OK_STATE;
 }
 
-function extractTaskList(payload) {
-  const result = payload && typeof payload.result === "object" ? payload.result : {};
-  const user = result && typeof result.user === "object" ? result.user : {};
-  const levelInfo = user && typeof user.level_info === "object" ? user.level_info : {};
-  const groups = Array.isArray(result.task_list) ? result.task_list : [];
-
+function extractTaskList(result) {
   const tasks = [];
-  for (const group of groups) {
+  for (const group of result.task_list) {
     const groupTitle = tools.toText(group?.title);
     const list = Array.isArray(group?.tasks) ? group.tasks : [];
     for (const item of list) {
@@ -97,8 +92,8 @@ function extractTaskList(payload) {
   }
 
   return {
-    nickname: tools.toText(user.username),
-    coin: tools.toText(levelInfo.coin),
+    nickname: tools.toText(result.user?.username),
+    coin: tools.toText(result.user?.level_info?.coin),
     tasks,
   };
 }
@@ -398,12 +393,7 @@ async function executeTask(task, client, fetchSnapshotFn, account) {
 }
 
 async function fetchSnapshot(client) {
-  const payload = await client.getJson(PATH_LIST);
-  if (payload?.status === "relogin") {
-    throw new Error("relogin：小黑盒会话已失效。请在官方客户端重新登录，再更新本地会话。");
-  }
-  if (!isOkPayload(payload)) throw new Error("无法读取签到任务列表。");
-  return extractTaskList(payload);
+  return extractTaskList(await fetchSignTaskList(client));
 }
 
 async function runAccount(account, runtime) {
