@@ -165,10 +165,12 @@ npm run session -- verify "/path/to/local-session.txt"
 ```bash
 npm run session -- import "/path/to/local-session.txt"
 npm run session -- status
-npm run heybox_local
+npm run heybox_local -- --sign-only
 ```
 
-`status` 只离线检查格式并报告账号数量。每次运行 `heybox_local` 都会重新加载本地会话文件，再将同一份会话交给签到和抽奖脚本。Windows 也可运行 `run_sign.bat`，输出保存在 `sign_log.txt`，需要 `node` 已加入 PATH。小黑盒返回 `relogin` 时，需要本人重新授权并更新本地会话文件。
+`status` 只离线检查格式并报告账号数量。`heybox_local -- --sign-only` 从本地会话文件读取账号，提交当天签到并回查结果。输出 `RESULT: sign=ok` 表示任务列表确认所有账号的签到已完成。小黑盒返回 `relogin` 时，需要本人重新授权并更新本地会话文件。
+
+如需同时执行其他每日任务和抽奖，可运行 `npm run heybox_local`。Windows 也可运行 `run_sign.bat`，输出保存在 `sign_log.txt`，需要 `node` 已加入 PATH。
 
 原有 ADB 和归档扫描脚本已移除。它们会读取 App 私有数据并在控制台显示会话值。
 

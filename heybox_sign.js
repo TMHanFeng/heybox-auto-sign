@@ -396,17 +396,19 @@ async function fetchSnapshot(client) {
   return extractTaskList(await fetchSignTaskList(client));
 }
 
-async function runAccount(account, runtime) {
-  account.log("开始每日任务");
+async function runAccount(account, runtime, signOnly) {
+  account.log(signOnly ? "开始签到" : "开始每日任务");
   const client = new HeyboxAppClient(account, { runtime });
   let snapshot = await fetchSnapshot(client);
-  account.log(`账号=${snapshot.nickname || account.heyboxId} 黑盒ID=${account.heyboxId} IMEI=${account.imei}`);
+  if (!signOnly) {
+    account.log(`账号=${snapshot.nickname || account.heyboxId} 黑盒ID=${account.heyboxId} IMEI=${account.imei}`);
+  }
 
   const unsupported = new Set();
   const done = new Set();
-  // 支持所有已实现的任务类型（每日任务 + time_limit 任务）
+  const isSelectedDailyTask = signOnly ? isSignTask : isDailyTask;
   const allTasks = snapshot.tasks.filter(
-    (task) => isDailyTask(task) || TASK_HANDLERS[task.taskId],
+    (task) => isSelectedDailyTask(task) || (!signOnly && TASK_HANDLERS[task.taskId]),
   );
   for (const task of allTasks) {
     if (task.state === FINISH_STATE) {
@@ -421,6 +423,7 @@ async function runAccount(account, runtime) {
     snapshot = await fetchSnapshot(client);
     const latestTask = findTaskByKey(snapshot, key);
     if (!latestTask || latestTask.state !== WAITING_STATE) continue;
+    if (signOnly && !isSignTask(latestTask)) continue;
 
     const result = await executeTask(latestTask, client, () => fetchSnapshot(client), account);
     if (result.unsupported) {
@@ -443,7 +446,7 @@ async function runAccount(account, runtime) {
   snapshot = await fetchSnapshot(client);
   account.log(`当前总H币: ${snapshot.coin || "未知"}`);
   if (unsupported.size) account.log(`未支持任务: ${Array.from(unsupported).join(" | ")}`);
-  const waiting = snapshot.tasks.filter((task) => isDailyTask(task) && task.state === WAITING_STATE);
+  const waiting = snapshot.tasks.filter((task) => isSelectedDailyTask(task) && task.state === WAITING_STATE);
   // 签到本身是否成功：只看 sign 类任务。
   // 「其它日常任务没被脚本自动化」不该把整条工作流判红，那是提示而不是签到失败。
   const signTasks = snapshot.tasks.filter((task) => isSignTask(task));
@@ -452,9 +455,10 @@ async function runAccount(account, runtime) {
 }
 
 async function run() {
+  const signOnly = $.args.includes("--sign-only");
+  if (signOnly) $.args = $.args.filter((arg) => arg !== "--sign-only");
   if (!await $.read_env(HeyboxAccount, DATA_NAME)) {
-    // 没有账号 = 什么都没做，必须让工作流红并说明原因，否则是「绿色的空跑」
-    $.log("未读取到任何账号：请检查仓库 Secret HEYBOX_CK 是否已配置（内容形如 pkey=xxx;x_xhh_tokenid=xxx;）");
+    $.log("未读取到任何账号。请检查本地会话配置。GitHub Actions 请检查 HEYBOX_CK 是否已配置。");
     process.exitCode = 1;
     return;
   }
@@ -470,7 +474,7 @@ async function run() {
   let signOkCount = 0;
   for (const account of $.userList) {
     try {
-      const result = await runAccount(account, runtime);
+      const result = await runAccount(account, runtime, signOnly);
       if (result.ok) okCount += 1;
       if (result.signOk) signOkCount += 1;
     } catch (error) {
