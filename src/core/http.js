@@ -43,6 +43,7 @@ class HttpClient {
           body,
           timeout: { request: timeoutMs },
           throwHttpErrors: false,
+          followRedirect: options.followRedirect ?? true,
           retry: 0,
           decompress: true,
         });
