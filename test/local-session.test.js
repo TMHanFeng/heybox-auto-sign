@@ -77,6 +77,10 @@ test("the local runner loads the full file once and reports the first failed tas
 
   const checkLoadedSessions = `if (process.env.heybox_ck !== ${JSON.stringify(initialSessions)}) process.exit(5);\n`;
   fs.writeFileSync(path.join(directory, "heybox_sign.js"), checkLoadedSessions + `
+    if (process.argv.includes("--sign-only")) {
+      if (process.env.heybox_sign_data) process.exit(6);
+      console.log("sign-only-ran");
+    }
     require("node:fs").writeFileSync("cookie.txt", "");
     process.exitCode = 7;
   `);
@@ -95,4 +99,19 @@ test("the local runner loads the full file once and reports the first failed tas
   assert.equal(invalid.status, 1);
   assert.match(invalid.stderr, /本地会话文件没有账号/);
   assert.doesNotMatch(invalid.stdout, /roll-ran/);
+
+  fs.writeFileSync(target, initialSessions);
+  const signOnly = spawnSync(process.execPath, ["scripts/run-local.js", "--sign-only"], {
+    cwd: directory,
+    encoding: "utf8",
+    env: { ...process.env, heybox_sign_data: "fixture-extra-account" },
+  });
+  assert.equal(signOnly.status, 7);
+  assert.match(signOnly.stdout, /sign-only-ran/);
+  assert.doesNotMatch(signOnly.stdout + signOnly.stderr, /roll-ran|pkey=|fixture-/);
+
+  const unknown = spawnSync(process.execPath, ["scripts/run-local.js", "--sign"], { cwd: directory, encoding: "utf8" });
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /用法/);
+  assert.doesNotMatch(unknown.stdout, /roll-ran|sign-only-ran/);
 });
